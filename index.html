@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>远山城心理测试机</title>
+    <style>
+        body { background-color: #1a1a1a; color: #e0e0e0; font-family: 'Microsoft YaHei', sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; line-height: 1.6; }
+        .container { width: 100%; max-width: 600px; background: #242424; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border-top: 4px solid #3b82f6; }
+        h1 { text-align: center; color: #f59e0b; font-size: 22px; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 20px; }
+        .question { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #fff; }
+        .option { background: #333; border: 1px solid #444; padding: 15px; border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; font-size: 16px; }
+        .option:active { background: #3b82f6; transform: scale(0.98); }
+        .progress { font-size: 12px; color: #666; text-align: right; margin-bottom: 10px; }
+        #result-area { display: none; text-align: center; }
+        .result-title { font-size: 24px; color: #f59e0b; margin: 20px 0; }
+        .result-desc { background: #333; padding: 15px; border-radius: 8px; text-align: left; white-space: pre-wrap; font-size: 15px; }
+        .btn-restart { margin-top: 30px; background: #ef4444; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>《你更像决里的谁？》</h1>
+    <div class="subtitle">【远山城·心理测试机·version1.0】</div>
+    <div id="quiz-area">
+        <div class="progress" id="progress-text">1 / 30</div>
+        <div class="question" id="question-text">加载中...</div>
+        <div id="options-container"></div>
+    </div>
+    <div id="result-area">
+        <div class="subtitle">测试完成</div>
+        <div class="result-title" id="result-name"></div>
+        <div class="result-desc" id="result-desc"></div>
+        <button class="btn-restart" onclick="restartQuiz()">再测一次</button>
+    </div>
+</div>
+<script>
+    const quizData = [
+        { title: "1. 在生活中，如果有一件可能会影响到你个人利益的事情，但如果你不管的话，其实对你影响也不大，你会怎么办？", options: [ { text: "不管就不管呗，我不在乎，多一事不如少一事。", char: "窦洋" }, { text: "管管得了，这种影响大家的事，我看不下去，得站出来。", char: "姜子桐" }, { text: "我也不知道，随缘吧，大不了吃点亏。", char: "陈羽欣" }, { text: "我会先默默观察，收集信息，然后用最有效的方式解决。", char: "何莉莉" } ] },
+        { title: "2. 周末好不容易休息，你最理想的独处状态是？", options: [ { text: "窝在家里睡觉、打游戏、看剧，谁也别来烦我。", char: "龙文杰" }, { text: "找个没人的地方，安静地做自己的小爱好，比如手工、画画。", char: "程睿纱" }, { text: "做一桌好菜，或者把家里彻底大扫除一遍，看着整洁很有成就感。", char: "钱蕊" }, { text: "一个人去运动（跑步/健身/打球），出一身汗。", char: "秦雨晴" } ] },
+        { title: "3. 朋友向你倾诉巨大的痛苦或创伤时，你的第一反应是？", options: [ { text: "心里很难受，不知道说什么，但会安静地陪着他，给他倒杯水。", char: "钱蕊" }, { text: "帮他分析原因，告诉他“下次怎么避免”，或者“这事其实没那么糟”。", char: "罗晓" }, { text: "跟他一起骂那个让他痛苦的人或事，替他出气。", char: "姜子桐" }, { text: "讲个笑话或转移话题，想让他先开心起来。", char: "林璇" } ] },
+        { title: "4. 团队合作时，遇到那种疯狂拖后腿、且态度敷衍的人，你会？", options: [ { text: "直接当场指出来，毫不留情面，让他赶紧改正。如果对面一开始态度好，我会考虑私下跟他好好说说", char: "程睿纱" }, { text: "默默把属于他那部分活也干了，不想因为一个人耽误进度。", char: "胡栎" }, { text: "表面笑嘻嘻，心里记上一笔，以后再也不跟他合作。", char: "何莉莉" }, { text: "顺其自然吧，反正最后总有人兜底，大不了我摸鱼。", char: "龙文杰" } ] },
+        { title: "5. 在陌生人很多、且需要互相交际的聚会上，你通常是？", options: [ { text: "缩在角落里吃自助，祈祷没人来跟我搭话，社恐发作。", char: "陈羽欣" }, { text: "遇到感兴趣的人会主动聊两句，但不强求，聊不来就撤。", char: "林璇" }, { text: "迅速成为话题中心，或者负责活跃气氛。", char: "姜子桐" }, { text: "默默观察所有人，看谁在装，谁是真有东西。", char: "罗晓" } ] },
+        { title: "6. 如果你发现自己得了一个有些麻烦的慢性病，你会怎么做？", options: [ { text: "赶紧上网查资料，用最严谨的医学逻辑给自己制定治疗和干预计划。", char: "罗晓" }, { text: "瞒着所有人，自己偷偷吃药，不想让别人担心，也不想被当成弱者。觉得自己这种事被别人知道了不合适", char: "陈羽欣" }, { text: "找最亲近的人哭诉，寻求安慰和照顾。", char: "林璇" }, { text: "该吃吃该喝喝，心态好最重要，积极面对。", char: "钱蕊" } ] },
+        { title: "7. 你平时做决定的依据是什么？", options: [ { text: "绝对的理性与数据。我会算好成功概率和风险，再做决定。", char: "罗晓" }, { text: "直觉和情绪。感觉对了就干，感觉不对就不干。", char: "刘承" }, { text: "别人的建议。如果大家都觉得好，我就随大流。", char: "陈羽欣" }, { text: "顺其自然，算一卦或者抛个硬币，交给命运。", char: "龙文杰" } ] },
+        { title: "8. 对于“规则”和“纪律”，你的态度是？", options: [ { text: "规则是死的，人是活的，只要能达成目的，打破规则也无妨。", char: "何婷婷" }, { text: "规则就是规则，必须严格遵守，无规矩不成方圆。", char: "秦雨晴" }, { text: "我会遵守规则，但如果你对我好，我可以为你破例。", char: "何莉莉" }, { text: "只要不影响到我，规则爱怎么定怎么定。", char: "窦洋" } ] },
+        { title: "9. 你的房间/办公桌通常是怎样的状态？", options: [ { text: "极简。东西越少越好，最好一眼看过去干干净净。", char: "程睿纱" }, { text: "充满烟火气。生活用品、书、零食都有，乱中有序。", char: "姜子桐" }, { text: "比较乱，但我知道每样东西具体在哪个位置。", char: "林璇" }, { text: "一尘不染，所有东西必须按照特定的角度和顺序摆放。", char: "罗晓" } ] },
+        { title: "10. 如果你有一个在乎的人，你会怎么表达你的关心？", options: [ { text: "嘴上疯狂嫌弃、损他，但私下里把最好的东西都给他。", char: "姜子桐" }, { text: "默默替他解决麻烦，不告诉他，在他遇到危险时第一个挡在前面。", char: "胡栎" }, { text: "频繁的联系和直白的表达，“我想你了”，“你记得吃饭”。", char: "林璇" }, { text: "为他做一顿热腾腾的饭，或者帮他整理好生活琐事。", char: "钱蕊" } ] },
+        { title: "11. 当你的计划被突如其来的变故彻底打乱时，你会？", options: [ { text: "烦死了，但只能深呼吸，重新制定A/B/C计划。", char: "罗晓" }, { text: "瞬间火大，忍不住爆粗口，但骂完还是得干活。", char: "姜子桐" }, { text: "算了，毁灭吧，爱咋咋地。", char: "窦洋" }, { text: "顺其自然，说不定变故会带来新的转机。", char: "龙文杰" } ] },
+        { title: "12. 如果有人当众指出了你的一个缺点（比如身材、智商或能力），你会？", options: [ { text: "表面面不改色，内心毫无波澜，直接用更硬核的实力碾压他。", char: "程睿纱" }, { text: "当场反唇相讥，用最高级的阴阳怪气怼得他下不来台。", char: "林璇" }, { text: "尴尬地笑笑，或者自嘲一下，打个圆场。", char: "姜子桐" }, { text: "心里会难受很久，但表面上装作“白不咋”（没事）。", char: "陈羽欣" } ] },
+        { title: "13. 你追求什么样的人生或者生活状态？", options: [ { text: "轰轰烈烈，哪怕很累，也要实现自己的远大目标或者野心。", char: "何婷婷" }, { text: "有一群像家人一样的朋友，有个安稳的小窝，这就够了。", char: "胡栎" }, { text: "不要有人来烦我，有一个属于自己的爱好就行。", char: "程睿纱" }, { text: "尽量少干活，能躺着绝不坐着，享受生活。", char: "龙文杰" } ] },
+        { title: "14. 你最喜欢什么类型的食物？", options: [ { text: "重口味，比如火锅、烧烤、麻辣烫，有锅气。", char: "姜子桐" }, { text: "家常菜，少油少盐，吃着舒服踏实。", char: "钱蕊" }, { text: "甜品、炸物，高热量能让人快乐。", char: "程睿纱" }, { text: "无所谓，能吃就行，我懒得挑。", char: "胡栎" } ] },
+        { title: "15. 如果有人试图在道德或情感上绑架你，强迫你做不想做的事，你会？", options: [ { text: "不吃这一套，直接用逻辑把他的脸打肿。", char: "罗晓" }, { text: "表面顺从，暗地里搞小动作，反将他军。", char: "何婷婷" }, { text: "觉得恶心，直接拉黑，物理隔离。", char: "窦洋" }, { text: "被逼无奈之下可能会妥协，但心里极其委屈。", char: "刘承" } ] },
+        { title: "16. 在遇到极其巨大的危机时，你的第一直觉是？", options: [ { text: "找出解决问题的唯一最优解，哪怕牺牲自己。", char: "罗晓" }, { text: "保护自己最在乎的人，其他人管不了那么多。", char: "胡栎" }, { text: "寻找别人的庇护，或者大家一起抱团取暖。", char: "陈羽欣" }, { text: "慌了，大脑一片空白，不知道该怎么办。", char: "林璇" } ] },
+        { title: "17. 你平时说话的风格是？", options: [ { text: "简洁，能说一个字绝不说两个字，且极其直白。", char: "程睿纱" }, { text: "脏话连篇，但话糙理不糙，很能带动气氛。", char: "姜子桐" }, { text: "温和、慢条斯理，甚至有点老气横秋。", char: "钱蕊" }, { text: "满嘴跑火车，喜欢讲段子，东拉西扯。", char: "龙文杰" } ] },
+        { title: "18. 你对“欠人情”怎么看？", options: [ { text: "极度讨厌。别人帮我一次，我哪怕拼命也要立刻还上。", char: "陈羽欣" }, { text: "记在心里就行，有机会自然会报答，不用天天挂在嘴边。", char: "何莉莉" }, { text: "能用钱解决的事，尽量别用人情。", char: "罗晓" }, { text: "无所谓，借了再说，看缘分还。", char: "龙文杰" } ] },
+        { title: "19. 如果你暗恋一个人，你的做法是？", options: [ { text: "绝对不主动表白，但会疯狂制造偶遇，或者暗中对他好。", char: "陈羽欣" }, { text: "直接打直球，哪怕被拒绝也认了。", char: "姜子桐" }, { text: "憋在心里，自我内耗，直到把这份感情憋没或者黑化。", char: "刘承" }, { text: "找各种借口和对方做兄弟/闺蜜，打死不说。", char: "罗晓" } ] },
+        { title: "20. 面对一地鸡毛的生活，支撑你每天起床的最大动力是？", options: [ { text: "必须活下去，而且要活得比所有人都强。", char: "何婷婷" }, { text: "银行卡里的余额。", char: "何莉莉" }, { text: "家里那口子/孩子/宠物，还有人等我喂。", char: "钱蕊" }, { text: "老子也不知道，可能就是还没死吧。", char: "龙文杰" } ] },
+        { title: "21. 你更讨厌什么样的人？", options: [ { text: "虚伪、满嘴谎言的伪君子。", char: "何婷婷" }, { text: "仗势欺人、欺软怕硬的烂人。", char: "胡栎" }, { text: "又蠢又坏、没有逻辑、听不懂人话的人。", char: "窦洋" }, { text: "吵闹、黏人、没有边界感的人。", char: "程睿纱" } ] },
+        { title: "22. 你的工作/学习态度是？", options: [ { text: "极度自律，必须做到100分甚至120分。", char: "秦雨晴" }, { text: "摸鱼万岁，能及格就行，别指望我主动加班。", char: "何莉莉" }, { text: "我会做好分内的事，但我更看重生活和家庭。", char: "钱蕊" }, { text: "间歇性踌躇满志，持续性混吃等死。", char: "龙文杰" } ] },
+        { title: "23. 别人对你的第一印象，最可能是？", options: [ { text: "高冷、生人勿近、面瘫。", char: "程睿纱" }, { text: "阳光、好脾气、乐于助人。", char: "林璇" }, { text: "靠谱、成熟、像大哥哥/大姐姐。", char: "胡栎" }, { text: "摸不透、有点神秘或者有点奇怪。", char: "何婷婷" } ] },
+        { title: "24. 如果你必须在一个没有任何现代设备的荒岛上生活一个月，你会带什么？", options: [ { text: "一套完整的求生工具和一本生存指南。", char: "罗晓" }, { text: "一把防身的刀和一盒火柴。", char: "姜子桐" }, { text: "很多书，或者一把乐器，一些自己喜欢的东西", char: "陈羽欣" }, { text: "带几包瓜子，游戏和零食，去那躺着。", char: "龙文杰" } ] },
+        { title: "25. 你相信“命运”吗？", options: [ { text: "不信。我只相信我用双手拼出来的结果。", char: "姜子桐" }, { text: "信吧，总觉得冥冥之中一切都有定数，哪怕很残酷。", char: "刘承" }, { text: "我更相信概率，命运不过是无数选择的总和。", char: "罗晓" }, { text: "无所谓，命里有时终须有，命里无时莫强求。", char: "林璇" } ] },
+        { title: "26. 被人误解时，你通常会怎么处理？", options: [ { text: "懒得解释，懂我的自然懂，不懂的解释也没用。", char: "程睿纱" }, { text: "暴跳如雷，直接把证据甩在对方脸上，逼他道歉。", char: "林璇" }, { text: "心里觉得委屈，但为了大局或者情面，强行咽下这口气。", char: "陈羽欣" }, { text: "随便吧，你开心就好。", char: "龙文杰" } ] },
+        { title: "27. 你的情绪管理能力如何？", options: [ { text: "极其稳定，甚至可以像个机器一样屏蔽感情。", char: "窦洋" }, { text: "很容易上头，尤其是被触碰到雷区、或者家人受威胁时。", char: "刘承" }, { text: "表面不显山露水，但心里容易内耗、胡思乱想。", char: "陈羽欣" }, { text: "情绪极其外露，开心和不爽全写在脸上。", char: "姜子桐" } ] },
+        { title: "28. 面对一项极其危险、可能会丧命，但成功后收益极大的任务，你会接吗？", options: [ { text: "只要性价比高，或者为了达成目的，我接。", char: "何婷婷" }, { text: "如果是为了保护家人或朋友，我毫不犹豫地接。", char: "胡栎" }, { text: "我可能会犹豫，或者找别人一起去分担风险。", char: "何莉莉" }, { text: "脑子进水才接，谁爱去谁去。", char: "龙文杰" } ] },
+        { title: "29. 当别人深陷困境，向你求救时，你的态度是？", options: [ { text: "问清楚缘由，如果值得救，我会用最理智的方式拉他一把。", char: "罗晓" }, { text: "只要是我在乎的人，我砸锅卖铁也要救，甚至替他承受痛苦。", char: "胡栎" }, { text: "我会尽量帮他，但我也会保持自己的底线和界限，不惹麻烦。", char: "钱蕊" }, { text: "我会报警或者帮他找专业人士，我可不擅长处理这个。", char: "林璇" } ] },
+        { title: "30. 如果明天就是世界末日，你今晚最想做的一件事是？", options: [ { text: "把最讨厌的人狠狠揍一顿，然后回去睡个好觉。", char: "姜子桐" }, { text: "陪在最在乎的人身边，安安静静地吃最后一顿晚饭。", char: "钱蕊" }, { text: "找个高处，一个人安静地看着末日降临。", char: "程睿纱" }, { text: "把所有人组织起来，看看能不能搏一搏活下来的机会。", char: "秦雨晴" } ] }
+    ];
+
+    const charDescriptions = {
+        "程睿纱": "\n极度理智，习惯用硬壳保护自己。你是个很强大的人，纵使外界压力重得能直接压死一头牛，你的心理也从来没有放弃，\n你有自己的爱好，你有自己的愿望，但你能分清楚很多事，只是，所有事如果一直压在心里，会特别累的，找个机会，放松下吧~你已经很厉害了！",
+        "姜子桐": "\n嘴硬心软，看不惯世俗的不公。你总是用最粗鲁的话(或者很直的语录），做最温柔的事。在这个世界上，你做出了很多伟大的“决”，加油！你真的很厉害！",
+        "陈羽欣": "\n习惯把委屈藏在心里，用微笑面对世界。还有，记得对自己好一点。世界有时候是黑的，但是第二天的太阳，不还是会升起来吗？",
+        "胡栎": "\n沉默寡言，但永远站在朋友最前面。你背负了很多，但请相信，你值得被爱。",
+        "何莉莉": "\n务实、干练、精打细算。你总是默默照顾所有人，是团队里的定海神针。",
+        "钱蕊": "\n温柔包容，总能给人安全感。你做的饭，是所有人回头时都能看到的那盏灯。你是你们群体里的魂，是你们的根",
+        "秦雨晴": "\n自律、雷厉风行。你追求实力的极致，是团队里最让人安心的存在。",
+        "罗晓": "\n数据控、理智脑。你习惯了用逻辑解决一切，但内心也有不为人知的柔软。也许，你也有自己的爱好吧，也会时不时搞搞抽象，但是，随着日渐的成长，你的爱好慢慢被压下去了，期待你重新找回它的那一天！",
+        "龙文杰": "\n能躺着绝不坐着，看破不说破。你活得最通透，其实什么都懂。",
+        "何婷婷": "【黑帮军师】\n极其聪明，为了生存可以妥协。你看透了规则，但请别忘了爱自己。",
+        "窦洋": "【黑帮老大】\n纯粹的利益导向，完全屏蔽情绪。你确实很冷酷，小心别变成反派哦。",
+        "刘承": "【黑帮四当家】\n容易被情绪控制，有软肋。但为了在乎的人，你会拼尽一切。",
+        "林璇": "\n社牛、热情、直性子。你是朋友圈里的开心果，总能带动气氛。"
+    };
+
+    let currentQIndex = 0;
+    let scores = {};
+
+    function initQuiz() {
+        currentQIndex = 0;
+        scores = {};
+        document.getElementById("quiz-area").style.display = "block";
+        document.getElementById("result-area").style.display = "none";
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if (currentQIndex >= quizData.length) {
+            showResult();
+            return;
+        }
+        const q = quizData[currentQIndex];
+        document.getElementById("progress-text").innerText = `${currentQIndex + 1} / ${quizData.length}`;
+        document.getElementById("question-text").innerText = q.title;
+        const optionsContainer = document.getElementById("options-container");
+        optionsContainer.innerHTML = "";
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement("div");
+            btn.className = "option";
+            btn.innerText = `${String.fromCharCode(65 + index)}. ${opt.text}`;
+            btn.onclick = () => selectOption(opt.char);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function selectOption(charName) {
+        if (scores[charName]) { scores[charName]++; } else { scores[charName] = 1; }
+        currentQIndex++;
+        loadQuestion();
+    }
+
+    function showResult() {
+        document.getElementById("quiz-area").style.display = "none";
+        document.getElementById("result-area").style.display = "block";
+        let maxScore = 0;
+        let topChars = [];
+        for (let char in scores) {
+            if (scores[char] > maxScore) {
+                maxScore = scores[char];
+                topChars = [char];
+            } else if (scores[char] === maxScore) {
+                topChars.push(char);
+            }
+        }
+        let resultNameText = topChars.length === 1 ? `你最像：${topChars[0]}` : `你同时像：${topChars.join(" 和 ")}`;
+        document.getElementById("result-name").innerText = resultNameText;
+        document.getElementById("result-desc").innerText = charDescriptions[topChars[0]] || "远山城最独特的存在。";
+    }
+
+    function restartQuiz() {
+        initQuiz();
+    }
+
+    initQuiz();
+</script>
+</body>
+</html>
